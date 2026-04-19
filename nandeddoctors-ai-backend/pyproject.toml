@@ -17,6 +17,9 @@ dependencies = [
   "qrcode[pil]",
   # Observability + PII scrubber (F-S-008)
   "sentry-sdk[django]",
+  # Lead-gen pipeline
+  "httpx~=0.27",
+  "rapidfuzz~=3.9",
 ]
 
 [project.optional-dependencies]
@@ -24,6 +27,7 @@ test = [
   "pytest~=8.0",
   "pytest-django~=4.9",
   "factory-boy~=3.3",
+  "respx~=0.21",
 ]
 
 [tool.ruff]
