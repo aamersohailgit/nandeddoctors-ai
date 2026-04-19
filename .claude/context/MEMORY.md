@@ -69,6 +69,18 @@ mixed digital literacy).
 - Marathi script fidelity — users often type romanized Marathi, not Devanagari.
   Do we normalize or handle both? (Tentative: handle both via prompt.)
 
+## Bulletin boards (per-domain shared context)
+
+Each phase-capable agent owns one bulletin file. Read on phase start; write only at PHASE_COMPLETE. Cross-agent reads OK; writes forbidden.
+
+- `whatsapp-config.md` — owner `meta-business-guide`
+- `vercel-deploys.md` — owner `devops-engineer`
+- `supabase-config.md` — owner `data-engineer`
+- `gemini-provider.md` — owner `ai-ml-engineer`
+- `django-ops.md` — owner `backend-engineer`
+
+See `docs/superpowers/specs/2026-04-19-agent-team-dialogue-protocol-design.md` for the protocol.
+
 ## Recent decisions
 
 - **2026-04-18:** Django chosen over FastAPI for backend — admin UI comes free
