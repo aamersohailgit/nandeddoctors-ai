@@ -1,0 +1,84 @@
+# MEMORY — Living state
+
+> This file is read at every session start. Keep it short, current, and honest.
+> When reality changes, edit this file BEFORE writing code.
+
+## Project
+
+**Name:** Nanded Doctors AI
+**Purpose:** AI chat-first doctor directory for Nanded, Maharashtra. Users
+converse in Hindi, English, or Marathi; the agent returns grounded doctor
+recommendations with contact details and can assist with booking.
+**Audience:** Patients in Nanded district (Tier-3 city, heavy WhatsApp usage,
+mixed digital literacy).
+
+## Current phase
+
+**Scaffolding — Day 0.** Foundations laid; feature work has not started.
+
+## What's done
+
+- Repo initialized at root (`.git` present).
+- `nandeddoctors-ai-web/` scaffolded with Next.js 15 (App Router).
+- Supabase MCP configured in `nandeddoctors-ai-web/.mcp.json`.
+- Supabase Postgres provisioned with initial tables (see `data-model.md`).
+- Vercel plugins installed locally in Claude Code.
+- `.claude/` control center created (this directory).
+- Root `CLAUDE.md` and `.gitignore` in place.
+- **UAT agent team wired up** (`uat-orchestrator` + 5 runners: unit, integration,
+  e2e, explorer, perf). Run with `/uat-run [smoke|backbone|full|no-fix]`. Reports
+  land in `docs/uat/<ts>/`. Persistent tests: pytest-django (backend),
+  vitest + Playwright (web). Spec: `docs/superpowers/specs/2026-04-19-uat-agent-team-design.md`.
+- **Structural note:** `nandeddoctors-ai-web/` has its own nested `.git` (from
+  `create-next-app`, never absorbed). Web-side commits go into the nested
+  repo; backend + `.claude/` + docs commit to root. Decide later: absorb,
+  submodule, or accept.
+
+## What's next (prioritized)
+
+1. **Django backend scaffold** (separate subagent) — `manage.py` project in
+   `nandeddoctors-ai-backend/`, DRF, admin, Vercel `vercel.json` for Python
+   Fluid Compute, introspect existing Supabase tables via `inspectdb`.
+2. **Chat endpoint skeleton** — `POST /api/chat` in the web app, Vercel AI
+   SDK, streaming, no tools yet. Hardcoded system prompt in Hinglish.
+3. **pgvector embeddings column** — add `doctors.embedding vector(1536)` and a
+   one-shot script to backfill from `specialties + bio + services`.
+4. **Tool: `find_doctors(specialty, locality)`** — the chat's first real tool.
+5. **WhatsApp Cloud API webhook** — Django endpoint, verify signature,
+   forward to same chat pipeline.
+
+## Known constraints
+
+- **Vercel Hobby tier** for now — 10s function timeout, no always-on workers.
+  Long tasks (embedding batch, WhatsApp broadcast) must be chunked or offloaded.
+- **DPDP Act 2023 compliance required before launch.** See `security.md` for
+  the five non-negotiables.
+- **1-day MVP target:** Hindi chat query → grounded doctor recommendation,
+  working end-to-end. Polish can slip; this cannot.
+- **No dedicated ops budget** — everything must run on Vercel + Supabase free
+  tier until traction justifies paid plans.
+- **Data quality is unknown.** Doctor listings were seeded from scraped
+  sources; expect missing phone numbers, wrong specialties, duplicate rows.
+
+## Open questions
+
+- Which LLM provider for production? (Leaning: Anthropic Haiku via Vercel AI
+  Gateway for cost; fallback OpenAI.)
+- Embeddings: OpenAI `text-embedding-3-small` (1536 dims) vs Gemini
+  text-embedding-004 (768 dims)? Decide before pgvector column is created.
+- Marathi script fidelity — users often type romanized Marathi, not Devanagari.
+  Do we normalize or handle both? (Tentative: handle both via prompt.)
+
+## Recent decisions
+
+- **2026-04-18:** Django chosen over FastAPI for backend — admin UI comes free
+  and the non-technical operator needs it by week 2.
+- **2026-04-18:** Supabase kept as Postgres host even after Django scaffold.
+  Django connects via pooled connection string; RLS stays on for web-app path.
+
+## Do NOT
+
+- Do not run destructive SQL against Supabase without a dump first.
+- Do not commit `.env*` files (see `.gitignore`).
+- Do not ship LLM responses without source-grounding citations.
+- Do not bypass Django when writing from the web app.

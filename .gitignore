@@ -1,0 +1,103 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+db.sqlite3
+db.sqlite3-journal
+*.egg-info/
+dist/
+build/
+
+# ---------- Node / Next.js ----------
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# ---------- Environment ----------
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.production
+.env.production.local
+# Our custom env stages (UAT + prod — real credentials; never commit)
+.env.uat
+.env.prod
+# Template + dev (local Supabase CLI values are deterministic) are OK
+!.env.example
+!.env.*.example
+!.env.*.template
+!.env.dev
+
+# ---------- Supabase CLI (local stack) ----------
+supabase/.branches/
+supabase/.temp/
+supabase/volumes/
+supabase/.gitignore
+# Migrations + config ARE committed — they're part of the schema source of truth
+
+# ---------- Claude ----------
+.claude/settings.local.json
+.claude/.cache/
+.claude/.tmp/
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- IDE ----------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+*.swp
+*.swo
+
+# ---------- Secrets / keys ----------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+service-account*.json
+google-credentials*.json
+firebase-adminsdk*.json
+secrets/
+.secrets/
+
+# ---------- Logs ----------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- UAT runs ----------
+# Per-run output directories are ephemeral; keep README + .gitkeep.
+docs/uat/*/
+!docs/uat/README.md
+!docs/uat/.gitkeep
+
+# ---------- Misc ----------
+.cache/
+tmp/
+temp/
