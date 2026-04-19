@@ -23,6 +23,12 @@ else:
     # Fallback: unscoped .env (for quick one-off overrides)
     load_dotenv(BASE_DIR / ".env")
 
+# Sentry (F-S-008) — initialise before INSTALLED_APPS so the SDK is active
+# for the full Django startup sequence.  No-op when SENTRY_DSN is unset.
+from config.sentry import init_sentry  # noqa: E402
+
+init_sentry()
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
