@@ -29,6 +29,11 @@ mixed digital literacy).
   e2e, explorer, perf). Run with `/uat-run [smoke|backbone|full|no-fix]`. Reports
   land in `docs/uat/<ts>/`. Persistent tests: pytest-django (backend),
   vitest + Playwright (web). Spec: `docs/superpowers/specs/2026-04-19-uat-agent-team-design.md`.
+- **Agent-team dialogue protocol wired up.** 6 specialist agents extended
+  with "Dialogue Mode" addendum, 1 new `meta-business-guide` for Meta UI
+  walkthroughs, 5 per-domain bulletin-board files under `.claude/context/`.
+  Spec: `docs/superpowers/specs/2026-04-19-agent-team-dialogue-protocol-design.md`.
+  Plan: `docs/superpowers/plans/2026-04-19-agent-team-dialogue-protocol.md`.
 - **Structural note:** `nandeddoctors-ai-web/` has its own nested `.git` (from
   `create-next-app`, never absorbed). Web-side commits go into the nested
   repo; backend + `.claude/` + docs commit to root. Decide later: absorb,
