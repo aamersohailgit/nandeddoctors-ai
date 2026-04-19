@@ -1,0 +1,30 @@
+[project]
+name = "nandeddoctors-ai-backend"
+version = "0.1.0"
+description = "Django + DRF backend for Nanded Doctors AI chat-first platform"
+requires-python = ">=3.10"
+dependencies = [
+  "Django~=5.2",
+  "djangorestframework",
+  "drf-spectacular",
+  "psycopg[binary]",
+  "python-dotenv",
+  "dj-database-url",
+  "django-cors-headers",
+  "djangorestframework-simplejwt[crypto]",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest~=8.0",
+  "pytest-django~=4.9",
+  "factory-boy~=3.3",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "N", "D", "UP", "B"]
+ignore = ["D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107", "E501"]
