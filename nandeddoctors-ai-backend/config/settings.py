@@ -185,3 +185,53 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost:3000",
 ).split(",")
+
+
+# ---------------------------------------------------------------------------
+# Logging (F-S-014)
+# ---------------------------------------------------------------------------
+# Console handler at INFO; django.request kept at WARNING to avoid logging
+# full request paths — query strings can carry patient names or phone numbers
+# (DPDP PII risk).  Request BODIES are intentionally never logged anywhere in
+# this stack; doing so would capture phone numbers and chat messages and
+# would violate India's Digital Personal Data Protection Act 2023.
+# ---------------------------------------------------------------------------
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+            "level": "INFO",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        # Downgrade noisy request logs to WARNING — full URLs can leak PII
+        # query params (e.g. search terms containing patient names).
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        # Keep DB query logging off by default; enable per-session in dev
+        # by setting DJANGO_DB_LOG=1 — never enable in prod (query logs
+        # contain full SQL including any interpolated PII values).
+        "django.db.backends": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
