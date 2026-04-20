@@ -180,9 +180,16 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": ("whitenoise.storage.CompressedManifestStaticFilesStorage"),
+        # Non-manifest: Vercel Python build doesn't run collectstatic, so the
+        # manifest would be missing and every `{% static %}` call would 500.
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+
+# Serve static files via WhiteNoise finders (no collectstatic required). Admin
+# CSS/JS ships inside django.contrib — finders locate them at request time.
+WHITENOISE_USE_FINDERS = True
+WHITENOISE_AUTOREFRESH = False
 
 # Required for Django admin POST on preview/prod Vercel URLs
 CSRF_TRUSTED_ORIGINS = os.environ.get(
