@@ -137,6 +137,19 @@ DATABASES = {
     ),
 }
 
+# django-ratelimit backing store — DB cache avoids an extra Redis dependency
+# and is serverless-safe (one round-trip per request).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "nda_ratelimit_cache",
+    },
+}
+
+# OTP endpoints use django-ratelimit; in DEBUG we relax limits for manual
+# testing.  Never set this to True in prod.
+RATELIMIT_ENABLE = True
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
