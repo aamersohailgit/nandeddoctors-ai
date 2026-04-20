@@ -1,0 +1,17 @@
+# Generated from pyproject.toml for Vercel Python runtime.
+# Pin psycopg[binary] — building psycopg from source fails on Vercel's build image.
+Django~=5.2
+djangorestframework
+drf-spectacular
+psycopg[binary]
+python-dotenv
+dj-database-url
+django-cors-headers
+djangorestframework-simplejwt[crypto]
+django-otp~=1.5
+qrcode[pil]
+Pillow~=11.0
+sentry-sdk[django]
+whitenoise
+httpx~=0.27
+rapidfuzz~=3.9

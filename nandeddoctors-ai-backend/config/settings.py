@@ -73,6 +73,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -106,6 +107,27 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 # Reads DATABASE_URL from env. Defaults to local sqlite for first-run dev.
+
+def _sanitize_db_url(raw: str) -> str:
+    """URL-encode the password portion of a Postgres DSN when it contains
+    characters that Python's urlparse would misread as delimiters (e.g. `@`,
+    `?`, `#`, `/`). Supabase auto-generated passwords frequently include these.
+    """
+    if not raw or "://" not in raw:
+        return raw
+    scheme, rest = raw.split("://", 1)
+    if "@" not in rest or ":" not in rest.split("@", 1)[0]:
+        return raw
+    userinfo, _, authority = rest.rpartition("@")
+    user, _, password = userinfo.partition(":")
+    from urllib.parse import quote
+
+    return f"{scheme}://{user}:{quote(password, safe='')}@{authority}"
+
+
+_raw_db_url = os.environ.get("DATABASE_URL", "")
+if _raw_db_url:
+    os.environ["DATABASE_URL"] = _sanitize_db_url(_raw_db_url)
 
 DATABASES = {
     "default": dj_database_url.config(
@@ -153,6 +175,21 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": ("whitenoise.storage.CompressedManifestStaticFilesStorage"),
+    },
+}
+
+# Required for Django admin POST on preview/prod Vercel URLs
+CSRF_TRUSTED_ORIGINS = os.environ.get(
+    "CSRF_TRUSTED_ORIGINS",
+    "https://*.vercel.app",
+).split(",")
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -192,6 +229,19 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost:3000",
 ).split(",")
+
+
+# ---------------------------------------------------------------------------
+# WhatsApp Cloud API (engagement app)
+# ---------------------------------------------------------------------------
+# WHATSAPP_VERIFY_TOKEN — token you set in the Meta App Dashboard webhook config.
+# WHATSAPP_APP_SECRET  — app secret from Meta App Settings > Basic.
+# Both are required in UAT/prod; left blank for local dev (signature check
+# skips verification when WHATSAPP_APP_SECRET is empty).
+# ---------------------------------------------------------------------------
+
+WHATSAPP_VERIFY_TOKEN: str = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
+WHATSAPP_APP_SECRET: str = os.environ.get("WHATSAPP_APP_SECRET", "")
 
 
 # ---------------------------------------------------------------------------

@@ -15,8 +15,12 @@ dependencies = [
   # Admin TOTP MFA (F-S-004)
   "django-otp~=1.5",
   "qrcode[pil]",
+  # ImageField support for DoctorPhoto self-service uploads
+  "Pillow~=11.0",
   # Observability + PII scrubber (F-S-008)
   "sentry-sdk[django]",
+  # Static file serving (Vercel deployment)
+  "whitenoise",
   # Lead-gen pipeline
   "httpx~=0.27",
   "rapidfuzz~=3.9",
