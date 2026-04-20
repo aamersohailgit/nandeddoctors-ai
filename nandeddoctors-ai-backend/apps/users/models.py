@@ -61,3 +61,8 @@ class PatientProfile(models.Model):
     def __str__(self) -> str:
         # Never expose phone in __str__ — it ends up in log lines.
         return f"PatientProfile({self.id})"
+
+
+# --- appended for OTP auth (spec 2026-04-21) ---
+from apps.users.auth_identifiers import AuthIdentifier  # noqa: E402, F401
+from apps.users.otp_models import OtpCode  # noqa: E402, F401
