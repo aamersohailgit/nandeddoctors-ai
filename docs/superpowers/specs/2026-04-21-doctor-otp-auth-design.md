@@ -96,9 +96,27 @@ class OtpCode(models.Model):
         indexes = [Index(fields=["identifier", "expires_at"])]
 ```
 
-### 5.2 User model extension
+### 5.2 New model: `apps/users/models.py::AuthIdentifier`
 
-Add `phone_e164 = CharField(max_length=20, unique=True, null=True, blank=True, db_index=True)` to the `apps.users.User` model. Django's built-in `email` field stays. A user may have one or both of `email` and `phone_e164`; at least one is required.
+Django's stock `auth.User` is in use (no custom user model). Rather than swap `AUTH_USER_MODEL` (large migration), we add a normalised identifier table that links a User to one or more verified identifiers.
+
+```python
+class AuthIdentifier(models.Model):
+    id = UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = ForeignKey(User, on_delete=CASCADE, related_name="auth_identifiers")
+    channel = CharField(max_length=12, choices=[("email","email"),("whatsapp","whatsapp")])
+    value = CharField(max_length=255)        # email address or E.164 phone
+    verified_at = DateTimeField              # set on successful OTP verify
+    created_at = DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(fields=["channel", "value"], name="uniq_channel_value"),
+        ]
+        indexes = [Index(fields=["channel", "value"])]
+```
+
+Lookup contract: `(channel, value) → User`. Note `Doctor.phone` is the *publicly displayed* clinic phone (non-unique, may be scraped) — orthogonal to auth identity. On signup-via-phone, we copy the verified value into `Doctor.phone` as a default (doctor may edit later).
 
 ### 5.3 Doctor model
 
@@ -106,7 +124,7 @@ No schema change. Reuses existing `owner` (OneToOneField to User), `status` (dra
 
 ### 5.4 Migrations
 
-1. `apps/users/migrations/0002_user_phone_e164_otpcode.py`
+1. `apps/users/migrations/0002_otpcode_authidentifier.py` — adds both `OtpCode` and `AuthIdentifier`.
 2. No `apps/directory` migration needed.
 
 ## 6. API surface
