@@ -44,6 +44,23 @@ work is superseded.
 solution-architect plan Day 1 chat endpoint and dispatch to backend-engineer
 for Django scaffold.
 
+## 2026-04-20 22:45 — solution-architect (autonomous three-env correction)
+**Context:** Three-environment model corrected. UAT was wrongly pointing at Supabase Cloud (prod). All file changes executed directly by solution-architect in auto mode.
+**Done:**
+- ADR: `docs/superpowers/specs/2026-04-20-three-env-model-design.md`
+- Plan: `docs/superpowers/plans/2026-04-20-three-env-model.md`
+- `docker-compose.yml`: `postgres-uat` (54333) + `backend-uat` (8001) under `--profile backend-uat`
+- `.env.uat.template`: rewritten — LOCAL postgres `:54333`, not cloud
+- `.env.prod.template`: new file — Supabase Cloud `ofcnwqnjaqfkseqyhbve`
+- `scripts/uat-refresh.sh` + `scripts/uat-scrub.sql`: prod snapshot + DPDP PII scrub
+- `CLAUDE.md` (root + backend): corrected three-env table
+- Bulletin files updated: `django-ops.md`, `supabase-config.md`, `vercel-deploys.md`
+- `MEMORY.md`: updated
+**Open:**
+- Task 4 BLOCKED on user confirmation: `vercel env rm DJANGO_ENV production` + `vercel env add DJANGO_ENV production --value prod` on `nandeddoctors-ai-backend` Vercel project. Commands documented in `vercel-deploys.md`. Do NOT execute without explicit user OK.
+**Files touched:** `docker-compose.yml`, `nandeddoctors-ai-backend/.env.uat.template`, `nandeddoctors-ai-backend/.env.prod.template`, `scripts/uat-refresh.sh`, `scripts/uat-scrub.sql`, `CLAUDE.md`, `nandeddoctors-ai-backend/CLAUDE.md`, `.claude/context/{MEMORY,django-ops,supabase-config,vercel-deploys}.md`, `docs/superpowers/specs/2026-04-20-three-env-model-design.md`, `docs/superpowers/plans/2026-04-20-three-env-model.md`
+**Next suggested action:** User confirms the Vercel env rename (exact commands in `vercel-deploys.md`), then devops-engineer executes Task 4 and redeploys.
+
 ## 2026-04-19 19:10 — solution-architect → backend-engineer → operator
 **Context:** B2B lead-gen pipeline built autonomously (Motion A). Targets Nanded-district doctors with weak digital presence for subdomain-sales outreach. Motion B (Meta Lead Ads) deferred.
 **Done:**
@@ -65,3 +82,23 @@ for Django scaffold.
 - No admin-UI customization yet — leads worked via Supabase Studio or default Django admin.
 **Files touched:** `nandeddoctors-ai-backend/apps/leads/**`, `nandeddoctors-ai-backend/config/settings.py`, `nandeddoctors-ai-backend/pyproject.toml`, `nandeddoctors-ai-backend/pytest.ini`, `.claude/agents/lead-*.md` + 2 peers, `.claude/commands/run-lead-pipeline.md`, `docs/superpowers/{specs,plans}/2026-04-19-lead-gen-pipeline*.md`
 **Next suggested action:** Operator kicks off `python manage.py census_run --taluka=nanded --dry-run` from `nandeddoctors-ai-backend/`, reviews the planned API call, then runs it for real. After the first live census, invoke `/run-lead-pipeline all --taluka=nanded` to execute the full chain and generate a market report.
+
+
+## 2026-04-21 09:25 — solution-architect (subagent-driven) → operator
+**Context:** Doctor self-serve OTP signup + login shipped autonomously via 21-task TDD plan. Branch `feat/doctor-otp-auth`. 20 backend + e2e implementer subagents (1 per task), all green.
+**Done:**
+- Spec: `docs/superpowers/specs/2026-04-21-doctor-otp-auth-design.md`
+- Plan: `docs/superpowers/plans/2026-04-21-doctor-otp-auth.md`
+- Backend: 2 new models (`OtpCode`, `AuthIdentifier`), 6 endpoints under `/api/v1/auth/otp/...`, Resend email + outbound WhatsApp client, admin pending-approval filter + bulk publish
+- Web: `/for-doctors` landing, `/for-doctors/{signup,login}` flows (5 pages), header dropdown, draft-status banner on profile editor, OTP Server Actions
+- Tests: 139 backend pytest passing, 26 web vitest passing for new code, 2 Playwright e2e passing
+**Open / next suggested actions:**
+- 2 pre-existing vitest failures in `tests/unit/doctor-card.test.tsx` (unrelated `DoctorCardProps` shape mismatch — flagged by Task 14)
+- pytest + pytest-django + respx not in `requirements.txt` (only `pyproject.toml [test]`); they were pip-installed ad-hoc inside the running Docker container during Task 2 and will vanish on rebuild. Either add to `requirements.txt` or build a `test` Docker stage.
+- Resend domain DNS verification + Meta `doctor_login_otp` auth-template approval are external prerequisites before prod rollout.
+- Vercel env vars to add (production + preview): `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_AUTH_TEMPLATE_NAME`.
+- Branch not yet pushed / no PR opened (deferred — operator decides when to ship).
+**Files touched:**
+- Backend: `nandeddoctors-ai-backend/apps/users/{auth_identifiers,otp_models,otp_utils,otp_delivery,serializers_otp,views_otp,models,urls}.py` + migrations + tests; `apps/engagement/{whatsapp_client.py,tests/}`; `apps/directory/admin.py`; `config/settings.py`; `pyproject.toml`; `requirements.txt`; `.env.{dev,uat,prod}.template`.
+- Web (nested git): `lib/utils/identifier.{ts,test.ts}`; `lib/auth/{otp-actions.ts,doctor-session.ts}`; `components/{for-doctors,header,shell}/...`; `app/for-doctors/{page,signup/**,login/**,profile-editor/**}.tsx`; `app/layout.tsx`; `app/globals.css`; `tests/e2e/doctor-{signup,login}.spec.ts`.
+**Next suggested action:** Operator runs the full UAT smoke (`/uat-run smoke`), then deploys `feat/doctor-otp-auth` to Vercel preview and walks through `/for-doctors/signup` against the preview URL. Once Resend DNS + WA template are approved, promote to prod.

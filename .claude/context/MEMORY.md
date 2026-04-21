@@ -15,6 +15,7 @@ mixed digital literacy).
 ## Current phase
 
 **Scaffolding — Day 0.** Foundations laid; feature work has not started.
+Three-environment model corrected (2026-04-20). One item still pending user confirmation (Vercel env rename).
 
 ## What's done
 
@@ -88,6 +89,8 @@ See `docs/superpowers/specs/2026-04-19-agent-team-dialogue-protocol-design.md` f
 
 ## Recent decisions
 
+- **2026-04-21:** Doctor self-serve OTP signup + login shipped on `feat/doctor-otp-auth` (21 tasks, TDD). Public `/for-doctors/{login,signup}` routes; email-first OTP via Resend, WhatsApp fallback; `OtpCode` + `AuthIdentifier` models; admin approval gate (`Doctor.status=draft` until staff publishes). Spec/plan: `docs/superpowers/{specs,plans}/2026-04-21-doctor-otp-auth*.md`. **Pre-prod gates:** verify Resend domain DNS, get Meta `doctor_login_otp` template approved, set Vercel envs `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_AUTH_TEMPLATE_NAME`.
+- **2026-04-20:** Three-env model corrected. `uat` = local plain Postgres `:54333` (Docker profile), `prod` = Supabase Cloud `ofcnwqnjaqfkseqyhbve` + Vercel. Previously `uat` and `prod` were conflated at the same cloud target. ADR: `docs/superpowers/specs/2026-04-20-three-env-model-design.md`.
 - **2026-04-18:** Django chosen over FastAPI for backend — admin UI comes free
   and the non-technical operator needs it by week 2.
 - **2026-04-18:** Supabase kept as Postgres host even after Django scaffold.
