@@ -3,7 +3,7 @@
 from django.urls import path
 
 from .views import MeDeleteView, MeExportView, MeView
-from .views_otp import otp_request
+from .views_otp import otp_request, otp_verify
 
 urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
@@ -11,4 +11,5 @@ urlpatterns = [
     path("me/delete/", MeDeleteView.as_view(), name="me-delete"),
     # OTP auth
     path("auth/otp/request", otp_request, name="otp-request"),
+    path("auth/otp/verify", otp_verify, name="otp-verify"),
 ]

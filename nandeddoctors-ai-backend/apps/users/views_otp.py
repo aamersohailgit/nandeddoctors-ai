@@ -49,3 +49,102 @@ def otp_request(request):
     except DeliveryError:
         logger.warning("OTP delivery failed for channel=%s", channel)
     return _no_store(Response(status=status.HTTP_202_ACCEPTED))
+
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.utils import timezone
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.directory.models import Doctor
+from apps.users.models import AuthIdentifier, OtpCode
+from apps.users.serializers_otp import VerifyInputSerializer
+
+User = get_user_model()
+
+
+def _issue_tokens(user) -> dict[str, str]:
+    refresh = RefreshToken.for_user(user)
+    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+
+
+def _get_or_create_doctor_user(identifier: str, channel: str):
+    """Return (user, doctor, is_new_signup). Creates both if missing."""
+    user = AuthIdentifier.resolve_user(channel=channel, value=identifier)
+    if user is not None:
+        doctor = Doctor.objects.get(owner=user)
+        return user, doctor, False
+
+    with transaction.atomic():
+        username_base = identifier.replace("@", "_at_").replace("+", "")[:140]
+        username = username_base
+        i = 0
+        while User.objects.filter(username=username).exists():
+            i += 1
+            username = f"{username_base}_{i}"
+        user = User.objects.create_user(
+            username=username,
+            email=identifier if channel == "email" else "",
+        )
+        AuthIdentifier.objects.create(
+            user=user, channel=channel, value=identifier,
+            verified_at=timezone.now(),
+        )
+        slug_base = username[:100].lower()
+        slug = slug_base
+        j = 0
+        while Doctor.objects.filter(slug=slug).exists():
+            j += 1
+            slug = f"{slug_base}-{j}"
+        doctor = Doctor.objects.create(
+            slug=slug,
+            name="(pending)",
+            owner=user,
+            status=Doctor.Status.DRAFT,
+            phone=identifier if channel == "whatsapp" else "",
+            email=identifier if channel == "email" else "",
+        )
+    return user, doctor, True
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def otp_verify(request):
+    """POST /api/v1/auth/otp/verify — returns JWT pair + doctor_id."""
+    ser = VerifyInputSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    identifier = ser.validated_data["identifier"]
+    channel = ser.channel
+    candidate = ser.validated_data["code"]
+
+    code = (
+        OtpCode.objects
+        .filter(identifier=identifier, channel=channel, consumed_at__isnull=True)
+        .order_by("-created_at")
+        .first()
+    )
+    if code is None:
+        return _no_store(
+            Response({"detail": "expired"}, status=status.HTTP_400_BAD_REQUEST)
+        )
+    if code.expires_at <= timezone.now():
+        return _no_store(
+            Response({"detail": "expired"}, status=status.HTTP_400_BAD_REQUEST)
+        )
+    if not code.verify(candidate):
+        return _no_store(
+            Response({"detail": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
+        )
+
+    user, doctor, is_new = _get_or_create_doctor_user(identifier, channel)
+    tokens = _issue_tokens(user)
+    return _no_store(
+        Response(
+            {
+                **tokens,
+                "doctor_id": str(doctor.id),
+                "is_new_signup": is_new,
+            },
+            status=status.HTTP_200_OK,
+        )
+    )
