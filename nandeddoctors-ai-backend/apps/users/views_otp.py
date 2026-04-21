@@ -201,3 +201,61 @@ def signup_details(request):
             status=status.HTTP_200_OK,
         )
     )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def add_identifier_request(request):
+    ser = IdentifierInputSerializer(data=request.data)
+    if not ser.is_valid():
+        return _no_store(Response(status=status.HTTP_202_ACCEPTED))
+    identifier = ser.validated_data["identifier"]
+    channel = ser.channel
+    code = OtpCode.create_for(identifier, channel=channel)
+    try:
+        send_otp(identifier, channel=channel, code=code.raw_code)
+    except DeliveryError:
+        pass
+    return _no_store(Response(status=status.HTTP_202_ACCEPTED))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def add_identifier_verify(request):
+    ser = VerifyInputSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    identifier = ser.validated_data["identifier"]
+    channel = ser.channel
+    candidate = ser.validated_data["code"]
+
+    owner = AuthIdentifier.resolve_user(channel=channel, value=identifier)
+    if owner is not None and owner != request.user:
+        return _no_store(
+            Response({"detail": "identifier_in_use"}, status=status.HTTP_409_CONFLICT)
+        )
+
+    code = (
+        OtpCode.objects.filter(
+            identifier=identifier, channel=channel, consumed_at__isnull=True
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if code is None or code.expires_at <= timezone.now():
+        return _no_store(
+            Response({"detail": "expired"}, status=status.HTTP_400_BAD_REQUEST)
+        )
+    if not code.verify(candidate):
+        return _no_store(
+            Response({"detail": "invalid_code"}, status=status.HTTP_400_BAD_REQUEST)
+        )
+
+    AuthIdentifier.objects.get_or_create(
+        user=request.user,
+        channel=channel,
+        value=identifier,
+        defaults={"verified_at": timezone.now()},
+    )
+    return _no_store(
+        Response({"detail": "attached"}, status=status.HTTP_200_OK)
+    )

@@ -241,3 +241,57 @@ class TestSignupDetails:
             format="json",
         )
         assert res.status_code == 400
+
+
+class TestAddIdentifier:
+    request_url = "/api/v1/auth/me/identifiers/request"
+    verify_url = "/api/v1/auth/me/identifiers/verify"
+
+    def _auth_client(self):
+        user = User.objects.create_user(username="u", email="u@x.co")
+        AuthIdentifier.objects.create(
+            user=user, channel="email", value="u@x.co",
+            verified_at=timezone.now(),
+        )
+        Doctor.objects.create(slug="u-doc", name="Dr U", owner=user)
+        c = APIClient()
+        access = str(RefreshToken.for_user(user).access_token)
+        c.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        return c, user
+
+    def test_request_sends_otp_and_returns_202(self):
+        c, _ = self._auth_client()
+        with patch("apps.users.views_otp.send_otp") as mock_send:
+            res = c.post(self.request_url, {"identifier": "9876543210"}, format="json")
+        assert res.status_code == 202
+        args, kwargs = mock_send.call_args
+        assert args[0] == "+919876543210"
+        assert kwargs["channel"] == "whatsapp"
+
+    def test_verify_attaches_second_identifier(self):
+        c, user = self._auth_client()
+        code = OtpCode.create_for("+919876543210", channel="whatsapp")
+        res = c.post(
+            self.verify_url,
+            {"identifier": "9876543210", "code": code.raw_code},
+            format="json",
+        )
+        assert res.status_code == 200
+        assert user.auth_identifiers.filter(
+            channel="whatsapp", value="+919876543210"
+        ).exists()
+
+    def test_verify_rejects_if_identifier_belongs_to_another_user(self):
+        c, _ = self._auth_client()
+        other = User.objects.create_user(username="other")
+        AuthIdentifier.objects.create(
+            user=other, channel="whatsapp", value="+919876543210",
+            verified_at=timezone.now(),
+        )
+        code = OtpCode.create_for("+919876543210", channel="whatsapp")
+        res = c.post(
+            self.verify_url,
+            {"identifier": "9876543210", "code": code.raw_code},
+            format="json",
+        )
+        assert res.status_code == 409
