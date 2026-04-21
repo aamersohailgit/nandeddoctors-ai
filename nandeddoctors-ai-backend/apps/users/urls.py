@@ -1,11 +1,14 @@
-"""URL routing for the users app — DPDP data-subject endpoints."""
+"""URL routing for the users app — DPDP + OTP auth."""
 
 from django.urls import path
 
 from .views import MeDeleteView, MeExportView, MeView
+from .views_otp import otp_request
 
 urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
     path("me/export/", MeExportView.as_view(), name="me-export"),
     path("me/delete/", MeDeleteView.as_view(), name="me-delete"),
+    # OTP auth
+    path("auth/otp/request", otp_request, name="otp-request"),
 ]
