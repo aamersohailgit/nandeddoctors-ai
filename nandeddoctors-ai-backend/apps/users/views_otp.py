@@ -151,6 +151,7 @@ def otp_verify(request):
 
 
 from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.exceptions import TokenError
 
 from apps.directory.models import Clinic, Specialty
 from apps.users.serializers_otp import SignupDetailsSerializer
@@ -201,6 +202,19 @@ def signup_details(request):
             status=status.HTTP_200_OK,
         )
     )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def logout_view(request):
+    refresh = request.data.get("refresh")
+    if not refresh:
+        return Response({"detail": "refresh_required"}, status=400)
+    try:
+        RefreshToken(refresh).blacklist()
+    except TokenError:
+        pass
+    return Response(status=status.HTTP_205_RESET_CONTENT)
 
 
 @api_view(["POST"])

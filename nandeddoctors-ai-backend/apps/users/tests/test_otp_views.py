@@ -295,3 +295,19 @@ class TestAddIdentifier:
             format="json",
         )
         assert res.status_code == 409
+
+
+class TestLogout:
+    url = "/api/v1/auth/me/logout"
+
+    def test_blacklists_refresh(self, client):
+        user = User.objects.create_user(username="z", email="z@x.co")
+        refresh = RefreshToken.for_user(user)
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
+        res = client.post(self.url, {"refresh": str(refresh)}, format="json")
+        assert res.status_code == 205
+        r = APIClient()
+        ref_res = r.post(
+            "/api/v1/auth/token/refresh/", {"refresh": str(refresh)}, format="json"
+        )
+        assert ref_res.status_code == 401
