@@ -51,6 +51,23 @@ generate_claim_link.short_description = (  # type: ignore[attr-defined]
 )
 
 
+class PendingApprovalFilter(admin.SimpleListFilter):
+    title = "Approval state"
+    parameter_name = "pending"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Pending approval"), ("no", "Approved")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(
+                status=Doctor.Status.DRAFT, owner__isnull=False
+            )
+        if self.value() == "no":
+            return queryset.filter(status=Doctor.Status.PUBLISHED)
+        return queryset
+
+
 @admin.register(Doctor)
 class DoctorAdmin(admin.ModelAdmin):
     list_display = (
@@ -62,7 +79,7 @@ class DoctorAdmin(admin.ModelAdmin):
         "owner",
         "created_at",
     )
-    list_filter = ("status", "gender", "featured", "city")
+    list_filter = (PendingApprovalFilter, "status", "gender", "featured", "city")
     search_fields = ("name", "qualifications", "phone", "email", "slug")
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("specialties",)
@@ -74,7 +91,12 @@ class DoctorAdmin(admin.ModelAdmin):
         "claim_token_expires_at",
     )
     inlines = [ClinicInline, DoctorPhotoInline]
-    actions = [generate_claim_link]
+    actions = [generate_claim_link, "publish_selected"]
+
+    @admin.action(description="Publish selected (approve)")
+    def publish_selected(self, request, queryset):
+        updated = queryset.update(status=Doctor.Status.PUBLISHED)
+        self.message_user(request, f"{updated} doctor(s) published.")
 
 
 @admin.register(Clinic)
