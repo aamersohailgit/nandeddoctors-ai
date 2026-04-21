@@ -148,3 +148,56 @@ def otp_verify(request):
             status=status.HTTP_200_OK,
         )
     )
+
+
+from rest_framework.permissions import IsAuthenticated
+
+from apps.directory.models import Clinic, Specialty
+from apps.users.serializers_otp import SignupDetailsSerializer
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def signup_details(request):
+    ser = SignupDetailsSerializer(data=request.data)
+    ser.is_valid(raise_exception=True)
+    data = ser.validated_data
+
+    try:
+        doctor = Doctor.objects.get(owner=request.user)
+    except Doctor.DoesNotExist:
+        return Response(
+            {"detail": "no_draft_doctor"}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        spec = Specialty.objects.get(slug=data["specialty_slug"])
+    except Specialty.DoesNotExist:
+        return Response(
+            {"detail": "unknown_specialty"}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    with transaction.atomic():
+        doctor.name = data["name"]
+        doctor.city = data.get("city", "Nanded")
+        doctor.registration_number = data["registration_number"]
+        doctor.save(update_fields=["name", "city", "registration_number"])
+        doctor.specialties.add(spec)
+
+        clinic_name = data["primary_clinic_name"]
+        Clinic.objects.get_or_create(
+            doctor=doctor,
+            name=clinic_name,
+            defaults={"sort_order": 0},
+        )
+
+    return _no_store(
+        Response(
+            {
+                "doctor_id": str(doctor.id),
+                "status": doctor.status,
+                "name": doctor.name,
+            },
+            status=status.HTTP_200_OK,
+        )
+    )

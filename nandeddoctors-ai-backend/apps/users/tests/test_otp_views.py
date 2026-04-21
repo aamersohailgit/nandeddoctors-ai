@@ -148,3 +148,96 @@ class TestOtpVerify:
             format="json",
         )
         assert res.headers["Cache-Control"] == "no-store"
+
+
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.directory.models import Specialty
+
+
+class TestSignupDetails:
+    url = "/api/v1/auth/otp/signup-details"
+
+    def _auth_client(self):
+        user = User.objects.create_user(username="pending", email="p@x.co")
+        doctor = Doctor.objects.create(
+            slug="pending-doc", name="(pending)", owner=user,
+            status=Doctor.Status.DRAFT,
+        )
+        spec = Specialty.objects.create(slug="gp", name_en="General Practice")
+        c = APIClient()
+        access = str(RefreshToken.for_user(user).access_token)
+        c.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        return c, user, doctor, spec
+
+    def test_happy_path_updates_doctor(self):
+        c, user, doctor, spec = self._auth_client()
+        res = c.post(
+            self.url,
+            {
+                "name": "Dr. Ravi Kumar",
+                "city": "Nanded",
+                "specialty_slug": "gp",
+                "registration_number": "MH/12345",
+                "primary_clinic_name": "Kumar Clinic",
+            },
+            format="json",
+        )
+        assert res.status_code == 200, res.content
+        doctor.refresh_from_db()
+        assert doctor.name == "Dr. Ravi Kumar"
+        assert doctor.status == Doctor.Status.DRAFT
+        assert spec in doctor.specialties.all()
+        assert doctor.clinics.filter(name="Kumar Clinic").count() == 1
+
+    def test_idempotent_second_call_updates_in_place(self):
+        c, user, doctor, _ = self._auth_client()
+        Specialty.objects.create(slug="cardio", name_en="Cardiology")
+        for name in ["Dr. A", "Dr. B"]:
+            c.post(
+                self.url,
+                {
+                    "name": name,
+                    "city": "Nanded",
+                    "specialty_slug": "cardio",
+                    "registration_number": "MH/99",
+                    "primary_clinic_name": "Heart Clinic",
+                },
+                format="json",
+            )
+        doctor.refresh_from_db()
+        assert doctor.name == "Dr. B"
+        assert doctor.clinics.filter(name="Heart Clinic").count() == 1
+
+    def test_requires_auth(self):
+        c = APIClient()
+        res = c.post(self.url, {}, format="json")
+        assert res.status_code in (401, 403)
+
+    def test_invalid_registration_number_rejected(self):
+        c, _, _, _ = self._auth_client()
+        res = c.post(
+            self.url,
+            {
+                "name": "Dr. X",
+                "specialty_slug": "gp",
+                "registration_number": "garbage",
+                "primary_clinic_name": "Clinic",
+            },
+            format="json",
+        )
+        assert res.status_code == 400
+
+    def test_unknown_specialty_rejected(self):
+        c, _, _, _ = self._auth_client()
+        res = c.post(
+            self.url,
+            {
+                "name": "Dr. X",
+                "specialty_slug": "no-such",
+                "registration_number": "MH/1",
+                "primary_clinic_name": "Clinic",
+            },
+            format="json",
+        )
+        assert res.status_code == 400

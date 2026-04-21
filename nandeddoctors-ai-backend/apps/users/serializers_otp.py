@@ -27,7 +27,7 @@ class SignupDetailsSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=200)
     city = serializers.CharField(max_length=80, required=False, default="Nanded")
     specialty_slug = serializers.SlugField(max_length=80)
-    registration_number = serializers.RegexField(regex=r"^[A-Z]{2,3}/?\d{3,6}$")
+    registration_number = serializers.RegexField(regex=r"^[A-Z]{2,3}/?\d{2,6}$")
     primary_clinic_name = serializers.CharField(max_length=200)
 
 
