@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.chat",
     "apps.users",
     "apps.leads",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 MIDDLEWARE = [
@@ -262,6 +263,17 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
 
 WHATSAPP_VERIFY_TOKEN: str = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
 WHATSAPP_APP_SECRET: str = os.environ.get("WHATSAPP_APP_SECRET", "")
+WHATSAPP_PHONE_NUMBER_ID: str = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_ACCESS_TOKEN: str = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
+WHATSAPP_AUTH_TEMPLATE_NAME: str = os.environ.get(
+    "WHATSAPP_AUTH_TEMPLATE_NAME", "doctor_login_otp"
+)
+
+# Resend email provider
+RESEND_API_KEY: str = os.environ.get("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL: str = os.environ.get(
+    "RESEND_FROM_EMAIL", "no-reply@nandeddoctors.com"
+)
 
 
 # ---------------------------------------------------------------------------
