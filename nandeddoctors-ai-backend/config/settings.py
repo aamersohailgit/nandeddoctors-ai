@@ -269,10 +269,10 @@ WHATSAPP_AUTH_TEMPLATE_NAME: str = os.environ.get(
     "WHATSAPP_AUTH_TEMPLATE_NAME", "doctor_login_otp"
 )
 
-# Resend email provider
-RESEND_API_KEY: str = os.environ.get("RESEND_API_KEY", "")
-RESEND_FROM_EMAIL: str = os.environ.get(
-    "RESEND_FROM_EMAIL", "no-reply@nandeddoctors.com"
+# MSG91 email provider
+MSG91_AUTHKEY: str = os.environ.get("MSG91_AUTHKEY", "")
+MSG91_FROM_EMAIL: str = os.environ.get(
+    "MSG91_FROM_EMAIL", "no-reply@nandeddoctors.com"
 )
 
 

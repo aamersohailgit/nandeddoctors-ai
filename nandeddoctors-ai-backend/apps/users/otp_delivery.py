@@ -1,4 +1,4 @@
-"""OTP delivery router — email via Resend, phone via WhatsApp Cloud API.
+"""OTP delivery router — email via MSG91, phone via WhatsApp Cloud API.
 
 DEV mode skips the HTTP calls and logs the code so Playwright can intercept.
 """
@@ -13,6 +13,8 @@ from django.conf import settings
 from apps.engagement.whatsapp_client import WhatsAppError, send_otp_message
 
 logger = logging.getLogger(__name__)
+
+MSG91_EMAIL_URL = "https://control.msg91.com/api/v5/email/send"
 
 
 class DeliveryError(Exception):
@@ -35,39 +37,51 @@ def _send_email(to_email: str, code: str) -> str:
         logger.info("DEV email OTP for %s → code=%s", to_email, code)
         return f"dev-{uuid.uuid4()}"
 
-    api_key = settings.RESEND_API_KEY
-    from_addr = settings.RESEND_FROM_EMAIL
-    if not (api_key and from_addr):
-        raise DeliveryError("resend not configured")
+    authkey = settings.MSG91_AUTHKEY
+    from_email = settings.MSG91_FROM_EMAIL
+    if not (authkey and from_email):
+        raise DeliveryError("msg91 not configured")
 
     payload = {
-        "from": from_addr,
-        "to": [to_email],
+        "from": {
+            "name": "Nanded Doctors",
+            "email": from_email,
+        },
+        "to": [{"email": to_email}],
         "subject": "Your Nanded Doctors verification code",
-        "text": (
-            f"Your verification code is {code}.\n\n"
-            "It expires in 10 minutes.\n"
-            "Never share this code with anyone, including our team."
+        "body": (
+            f"<p>Your verification code is <strong>{code}</strong>.</p>"
+            "<p>It expires in 10 minutes.<br>"
+            "Never share this code with anyone, including our team.</p>"
         ),
     }
 
     try:
         res = httpx.post(
-            "https://api.resend.com/emails",
+            MSG91_EMAIL_URL,
             headers={
-                "Authorization": f"Bearer {api_key}",
+                "authkey": authkey,
                 "Content-Type": "application/json",
             },
             content=json.dumps(payload),
             timeout=10.0,
         )
     except httpx.HTTPError as e:
-        raise DeliveryError(f"resend network: {e}") from e
+        raise DeliveryError(f"msg91 network: {e}") from e
 
     if res.status_code >= 400:
-        raise DeliveryError(f"resend {res.status_code}: {res.text[:200]}")
+        raise DeliveryError(f"msg91 {res.status_code}: {res.text[:200]}")
 
+    # MSG91 v5 wraps results: {"data": {"request_id": "..."}, "status": "success"}
     try:
-        return res.json()["id"]
+        body = res.json()
+        msg_id = body["data"]["request_id"]
     except (KeyError, TypeError, ValueError) as e:
-        raise DeliveryError(f"resend bad body: {res.text[:200]}") from e
+        raise DeliveryError(f"msg91 bad body: {res.text[:200]}") from e
+
+    logger.info(
+        "MSG91 email sent for identifier=%s msg_id=%s",
+        to_email,
+        msg_id,
+    )
+    return msg_id
