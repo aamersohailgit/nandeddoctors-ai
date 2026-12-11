@@ -1,0 +1,8 @@
+# Local/CI test deps — NOT installed on Vercel (Vercel reads requirements.txt only).
+# Mirrors pyproject.toml [project.optional-dependencies].test
+-r requirements.txt
+pytest~=8.0
+pytest-django~=4.9
+pytest-env~=1.1
+factory-boy~=3.3
+respx~=0.21

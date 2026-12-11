@@ -272,8 +272,12 @@ WHATSAPP_AUTH_TEMPLATE_NAME: str = os.environ.get(
 # MSG91 email provider
 MSG91_AUTHKEY: str = os.environ.get("MSG91_AUTHKEY", "")
 MSG91_FROM_EMAIL: str = os.environ.get(
-    "MSG91_FROM_EMAIL", "no-reply@nandeddoctors.com"
+    "MSG91_FROM_EMAIL", "noreply@nandeddoctors.com"
 )
+# Template must exist in the MSG91 dashboard and expose an ``otp`` variable.
+MSG91_EMAIL_TEMPLATE_ID: str = os.environ.get("MSG91_EMAIL_TEMPLATE_ID", "")
+# Verified sending domain; defaults to the domain of MSG91_FROM_EMAIL.
+MSG91_EMAIL_DOMAIN: str = os.environ.get("MSG91_EMAIL_DOMAIN", "")
 
 
 # ---------------------------------------------------------------------------

@@ -39,21 +39,18 @@ def _send_email(to_email: str, code: str) -> str:
 
     authkey = settings.MSG91_AUTHKEY
     from_email = settings.MSG91_FROM_EMAIL
-    if not (authkey and from_email):
+    template_id = settings.MSG91_EMAIL_TEMPLATE_ID
+    if not (authkey and from_email and template_id):
         raise DeliveryError("msg91 not configured")
 
+    domain = settings.MSG91_EMAIL_DOMAIN or from_email.rpartition("@")[2]
+    # MSG91 v5 is template-only: the subject + HTML live in the dashboard
+    # template, which must expose an ``otp`` variable.
     payload = {
-        "from": {
-            "name": "Nanded Doctors",
-            "email": from_email,
-        },
-        "to": [{"email": to_email}],
-        "subject": "Your Nanded Doctors verification code",
-        "body": (
-            f"<p>Your verification code is <strong>{code}</strong>.</p>"
-            "<p>It expires in 10 minutes.<br>"
-            "Never share this code with anyone, including our team.</p>"
-        ),
+        "recipients": [{"to": [{"email": to_email}], "variables": {"otp": code}}],
+        "from": {"name": "Nanded Doctors", "email": from_email},
+        "domain": domain,
+        "template_id": template_id,
     }
 
     try:
@@ -61,6 +58,7 @@ def _send_email(to_email: str, code: str) -> str:
             MSG91_EMAIL_URL,
             headers={
                 "authkey": authkey,
+                "accept": "application/json",
                 "Content-Type": "application/json",
             },
             content=json.dumps(payload),
@@ -72,16 +70,28 @@ def _send_email(to_email: str, code: str) -> str:
     if res.status_code >= 400:
         raise DeliveryError(f"msg91 {res.status_code}: {res.text[:200]}")
 
-    # MSG91 v5 wraps results: {"data": {"request_id": "..."}, "status": "success"}
+    # Success body shape is not documented by MSG91 — treat any 2xx as sent
+    # unless it explicitly flags an error, and pull an id best-effort.
     try:
         body = res.json()
-        msg_id = body["data"]["request_id"]
-    except (KeyError, TypeError, ValueError) as e:
-        raise DeliveryError(f"msg91 bad body: {res.text[:200]}") from e
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        if body.get("hasError") is True or body.get("type") == "error":
+            raise DeliveryError(f"msg91 error body: {res.text[:200]}")
+        data = body.get("data")
+        if isinstance(data, dict):
+            for key in ("unique_id", "request_id", "id"):
+                if data.get(key):
+                    msg_id = str(data[key])
+                    break
+            else:
+                msg_id = f"msg91-{uuid.uuid4()}"
+        else:
+            msg_id = f"msg91-{uuid.uuid4()}"
+    else:
+        msg_id = f"msg91-{uuid.uuid4()}"
 
-    logger.info(
-        "MSG91 email sent for identifier=%s msg_id=%s",
-        to_email,
-        msg_id,
-    )
+    # DPDP: never log the recipient address or the code outside dev.
+    logger.info("MSG91 OTP email accepted msg_id=%s", msg_id)
     return msg_id

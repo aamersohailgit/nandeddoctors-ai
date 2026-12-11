@@ -781,7 +781,7 @@ pytestmark = pytest.mark.unit
 
 @override_settings(
     RESEND_API_KEY="re_test_123",
-    RESEND_FROM_EMAIL="no-reply@nandeddoctors.com",
+    RESEND_FROM_EMAIL="noreply@nandeddoctors.com",
     DJANGO_ENV="uat",
 )
 @respx.mock
@@ -950,7 +950,7 @@ WHATSAPP_AUTH_TEMPLATE_NAME: str = os.environ.get(
 # Resend email provider
 RESEND_API_KEY: str = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM_EMAIL: str = os.environ.get(
-    "RESEND_FROM_EMAIL", "no-reply@nandeddoctors.com"
+    "RESEND_FROM_EMAIL", "noreply@nandeddoctors.com"
 )
 
 # Expose DJANGO_ENV for code that branches on env (OTP dev-mode logging)
@@ -969,7 +969,7 @@ Append to `.env.dev.template`:
 ```
 # Email OTP (Resend) — in dev mode, the code is logged to stdout and NOT sent
 RESEND_API_KEY=
-RESEND_FROM_EMAIL=no-reply@nandeddoctors.com
+RESEND_FROM_EMAIL=noreply@nandeddoctors.com
 
 # WhatsApp Cloud API outbound (OTP delivery)
 WHATSAPP_PHONE_NUMBER_ID=

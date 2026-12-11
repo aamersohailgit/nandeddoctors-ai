@@ -45,7 +45,8 @@ next-env.d.ts
 !.env.example
 !.env.*.example
 !.env.*.template
-!.env.dev
+# .env.dev now holds live third-party keys (WhatsApp, Gemini, Tavily...) — never commit
+.env.dev
 
 # ---------- Supabase CLI (local stack) ----------
 supabase/.branches/
@@ -58,6 +59,10 @@ supabase/.gitignore
 .claude/settings.local.json
 .claude/.cache/
 .claude/.tmp/
+# MCP configs may contain hardcoded API tokens (e.g. Hostinger API_TOKEN)
+.mcp.json
+# Operator notes that contain live API keys
+TOMORROW.md
 
 # ---------- OS ----------
 .DS_Store

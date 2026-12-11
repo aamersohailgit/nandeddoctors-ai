@@ -246,7 +246,7 @@ Slot into the existing `/uat-run` pipeline — unit-runner + integration-runner 
 
 ### 12.2 New external services
 
-- **Resend** — email delivery. Free tier: 100 emails/day, 3000/month. API key stored as `RESEND_API_KEY` in Vercel env. Sender: `no-reply@nandeddoctors.com` (domain verification required in Resend dashboard — one-time DNS record).
+- **Resend** — email delivery. Free tier: 100 emails/day, 3000/month. API key stored as `RESEND_API_KEY` in Vercel env. Sender: `noreply@nandeddoctors.com` (domain verification required in Resend dashboard — one-time DNS record).
 
 ### 12.3 WhatsApp template
 
@@ -258,7 +258,7 @@ Added to `.env.dev.template`, `.env.uat.template`, `.env.prod.template`, and Ver
 
 ```
 RESEND_API_KEY=
-RESEND_FROM_EMAIL=no-reply@nandeddoctors.com
+RESEND_FROM_EMAIL=noreply@nandeddoctors.com
 WHATSAPP_AUTH_TEMPLATE_NAME=doctor_login_otp   # existing WA app-level env
 ```
 

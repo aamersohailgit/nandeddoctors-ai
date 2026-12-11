@@ -102,3 +102,21 @@ for Django scaffold.
 - Backend: `nandeddoctors-ai-backend/apps/users/{auth_identifiers,otp_models,otp_utils,otp_delivery,serializers_otp,views_otp,models,urls}.py` + migrations + tests; `apps/engagement/{whatsapp_client.py,tests/}`; `apps/directory/admin.py`; `config/settings.py`; `pyproject.toml`; `requirements.txt`; `.env.{dev,uat,prod}.template`.
 - Web (nested git): `lib/utils/identifier.{ts,test.ts}`; `lib/auth/{otp-actions.ts,doctor-session.ts}`; `components/{for-doctors,header,shell}/...`; `app/for-doctors/{page,signup/**,login/**,profile-editor/**}.tsx`; `app/layout.tsx`; `app/globals.css`; `tests/e2e/doctor-{signup,login}.spec.ts`.
 **Next suggested action:** Operator runs the full UAT smoke (`/uat-run smoke`), then deploys `feat/doctor-otp-auth` to Vercel preview and walks through `/for-doctors/signup` against the preview URL. Once Resend DNS + WA template are approved, promote to prod.
+
+## 2026-12-06 11:40 — orchestrator (continue doctor-otp-auth) → operator
+**Context:** Prior entry predates 96205c3 (Resend → MSG91 swap). Picked up the uncommitted MSG91 payload tweak and checked it against MSG91 v5 docs.
+**Done:**
+- `apps/users/otp_delivery.py`: payload rewritten to documented MSG91 v5 template contract — `recipients[{to:[{email}], variables:{otp}}]`, `from`, `domain`, `template_id`. Old inline `to/subject/body` shape was not in MSG91 docs and would have failed in prod.
+- New settings `MSG91_EMAIL_TEMPLATE_ID` (required; missing → `DeliveryError("msg91 not configured")`) and `MSG91_EMAIL_DOMAIN` (optional, defaults to from-address domain). Added to all 3 `.env.*.template`.
+- Response parsing tolerant: any 2xx = sent unless `hasError: true` / `type: "error"`; id best-effort from `data.unique_id|request_id|id`, else generated `msg91-<uuid>`.
+- DPDP: success log no longer contains recipient email.
+- `test_otp_delivery.py`: 10 tests incl. outgoing-JSON contract assertions. Backend suite: 156 passed (local `.venv`, SQLite).
+- `requirements-dev.txt` (test deps, not shipped to Vercel), `pytest-env` added to pyproject `[test]`, dev Docker stage installs requirements-dev.
+**Open:**
+- Nothing committed. Working tree also holds unrelated ruff-format churn across ~45 files (leads, sentry, migrations) — commit separately or discard; stage OTP work by path.
+- MSG91 contract only verified against docs + mocks; needs one live send with real authkey + template.
+- `vercel-deploys.md` (devops-owned) still lists Resend env names — devops-engineer to update.
+- Docker down → `/uat-run smoke`, preview deploy, push/PR still pending (operator).
+- 2 pre-existing vitest failures in web `doctor-card.test.tsx` untouched; web nested repo also has unrelated uncommitted changes.
+**Files touched:** `nandeddoctors-ai-backend/{apps/users/otp_delivery.py,apps/users/tests/test_otp_delivery.py,config/settings.py,.env.{dev,uat,prod}.template,requirements-dev.txt,pyproject.toml,Dockerfile}`, `.claude/context/{MEMORY,handoff-log}.md`
+**Next suggested action:** Operator creates MSG91 template + sets env, live-sends one OTP from UAT, then commits OTP files and opens PR.
