@@ -56,3 +56,34 @@ def test_dev_mode_logs_and_returns_fake_id(caplog):
     msg_id = send_otp_message("+919876543210", code="123456")
     assert msg_id.startswith("dev-")
     assert "OTP for +919876543210" in caplog.text
+
+
+@override_settings(
+    WHATSAPP_PHONE_NUMBER_ID="1234567890",
+    WHATSAPP_ACCESS_TOKEN="test-token",
+    DJANGO_ENV="uat",
+)
+@respx.mock
+def test_send_text_happy_path():
+    from apps.engagement.whatsapp_client import send_text
+
+    route = respx.post(url__regex=WA_URL_RE).mock(
+        return_value=httpx.Response(200, json={"messages": [{"id": "wamid.txt"}]})
+    )
+    assert send_text("919876543210", "hello") == "wamid.txt"
+    sent = route.calls.last.request
+    import json as _json
+
+    body = _json.loads(sent.content)
+    assert body["type"] == "text"
+    assert body["to"] == "919876543210"
+    assert body["text"]["body"] == "hello"
+    assert sent.headers["Authorization"] == "Bearer test-token"
+
+
+@override_settings(WHATSAPP_PHONE_NUMBER_ID="", WHATSAPP_ACCESS_TOKEN="", DJANGO_ENV="uat")
+def test_send_text_not_configured_raises():
+    from apps.engagement.whatsapp_client import send_text
+
+    with pytest.raises(WhatsAppError):
+        send_text("919876543210", "hello")

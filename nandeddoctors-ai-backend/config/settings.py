@@ -257,14 +257,19 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
 # ---------------------------------------------------------------------------
 # WHATSAPP_VERIFY_TOKEN — token you set in the Meta App Dashboard webhook config.
 # WHATSAPP_APP_SECRET  — app secret from Meta App Settings > Basic.
-# Both are required in UAT/prod; left blank for local dev (signature check
-# skips verification when WHATSAPP_APP_SECRET is empty).
+# WHATSAPP_APP_SECRET is required outside DJANGO_ENV=dev: the webhook rejects
+# every POST (403) when it is missing. In dev an empty secret skips the check.
 # ---------------------------------------------------------------------------
 
 WHATSAPP_VERIFY_TOKEN: str = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
 WHATSAPP_APP_SECRET: str = os.environ.get("WHATSAPP_APP_SECRET", "")
 WHATSAPP_PHONE_NUMBER_ID: str = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
-WHATSAPP_ACCESS_TOKEN: str = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
+# Permanent system-user token. WHATSAPP_TOKEN is the older name the web app uses.
+WHATSAPP_ACCESS_TOKEN: str = os.environ.get("WHATSAPP_ACCESS_TOKEN") or os.environ.get(
+    "WHATSAPP_TOKEN", ""
+)
+# Graph API version for outbound calls; bump when Meta deprecates it.
+WHATSAPP_GRAPH_VERSION: str = os.environ.get("WHATSAPP_GRAPH_VERSION", "v23.0")
 WHATSAPP_AUTH_TEMPLATE_NAME: str = os.environ.get(
     "WHATSAPP_AUTH_TEMPLATE_NAME", "doctor_login_otp"
 )

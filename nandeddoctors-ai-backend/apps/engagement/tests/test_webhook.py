@@ -157,8 +157,8 @@ def test_post_inbound_message_persisted(client):
     )
     assert response.status_code == 200
     assert response.json() == {"ok": True}
-    assert WhatsAppMessage.objects.count() == 1
-    msg = WhatsAppMessage.objects.get()
+    assert WhatsAppMessage.objects.filter(direction="inbound").count() == 1
+    msg = WhatsAppMessage.objects.get(direction="inbound")
     assert msg.direction == "inbound"
     assert msg.wa_message_id == "wamid.test123"
     assert msg.from_number == "919876543210"
@@ -184,4 +184,4 @@ def test_post_idempotent(client):
             HTTP_X_HUB_SIGNATURE_256=sig,
         )
         assert response.status_code == 200
-    assert WhatsAppMessage.objects.count() == 1
+    assert WhatsAppMessage.objects.filter(direction="inbound").count() == 1

@@ -120,3 +120,13 @@ for Django scaffold.
 - 2 pre-existing vitest failures in web `doctor-card.test.tsx` untouched; web nested repo also has unrelated uncommitted changes.
 **Files touched:** `nandeddoctors-ai-backend/{apps/users/otp_delivery.py,apps/users/tests/test_otp_delivery.py,config/settings.py,.env.{dev,uat,prod}.template,requirements-dev.txt,pyproject.toml,Dockerfile}`, `.claude/context/{MEMORY,handoff-log}.md`
 **Next suggested action:** Operator creates MSG91 template + sets env, live-sends one OTP from UAT, then commits OTP files and opens PR.
+
+## 2026-12-12 — orchestrator (OTP commit + WhatsApp for doctors) → operator
+**Done:**
+- `feat/doctor-otp-auth`: Dec 6 MSG91 OTP work committed (278a0f2) + pushed. `.gitignore` now ignores `TOMORROW.md` and backend `.env.dev` (both hold live keys; never in history). PR not opened — `gh` not authenticated.
+- `feat/whatsapp-doctors` (branched from OTP branch): Django webhook `/api/v1/engagement/whatsapp/` is canonical. Fails closed (403) without `WHATSAPP_APP_SECRET` outside dev; saves every inbound message of any type (`message_type` field, migration 0002) before replying; replies once per new wamid (Meta retries are no-ops); reply failure still returns 200; outbound replies saved. `send_text()` added; Graph version now `WHATSAPP_GRAPH_VERSION` (default v23.0, was hard-coded v19.0). `WHATSAPP_ACCESS_TOKEN` falls back to `WHATSAPP_TOKEN`. Reply text lives in `apps/engagement/replies.py` (bilingual acknowledgment placeholder). 164 backend tests pass.
+**Open:**
+- No Nanded Doctors project on Vercel now; backend not deployed. Old bulletin callback (Next.js preview URL) is dead.
+- Repo scaffold (`manage.py`, `config/wsgi.py`, `api/`, `vercel.json`, other `__init__`s) still untracked → a git-based Vercel deploy will fail until committed.
+- Next.js `/api/whatsapp` (AI reply, no persistence) is superseded once Meta points to Django.
+- Operator: register real number in Meta, permanent system-user token, Vercel envs, subscribe webhook.
