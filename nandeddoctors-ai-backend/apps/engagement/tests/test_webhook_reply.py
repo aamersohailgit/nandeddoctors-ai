@@ -133,3 +133,29 @@ def test_every_message_in_batch_saved(client):
     assert set(
         WhatsAppMessage.objects.filter(direction="inbound").values_list("wa_message_id", flat=True)
     ) == {"wamid.a", "wamid.b"}
+
+
+@pytest.mark.django_db
+@override_settings(WHATSAPP_APP_SECRET="", DJANGO_ENV="dev", WHATSAPP_ALLOW_UNSIGNED=False)
+def test_dev_without_opt_in_still_rejects_unsigned(client):
+    resp = _post(client, _payload(_text()), secret="anything")
+    assert resp.status_code == 403
+
+
+@override_settings(WHATSAPP_PHONE_NUMBER_ID="1", WHATSAPP_ACCESS_TOKEN="t", DJANGO_ENV="uat")
+def test_graph_error_does_not_leak_body():
+    import httpx
+    import respx
+
+    from apps.engagement.whatsapp_client import send_text
+
+    with respx.mock:
+        respx.post(url__regex=r"https://graph\.facebook\.com/.*").mock(
+            return_value=httpx.Response(
+                400, json={"error": {"code": 131030, "message": "919876543210 not allowed"}}
+            )
+        )
+        with pytest.raises(WhatsAppError) as exc:
+            send_text("919876543210", "hi")
+    assert "919876543210" not in str(exc.value)
+    assert "131030" in str(exc.value)

@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import logging
+import time
 
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
@@ -16,6 +17,10 @@ from apps.engagement.replies import build_reply
 from apps.engagement.whatsapp_client import WhatsAppError, send_text
 
 logger = logging.getLogger(__name__)
+
+# Vercel Hobby kills functions at 10s. Stop starting new replies after this
+# many seconds so the 200 always reaches Meta.
+_REPLY_BUDGET_SECONDS = 6.0
 
 
 class WhatsAppWebhookView(APIView):
@@ -69,8 +74,9 @@ class WhatsAppWebhookView(APIView):
     def _verify_signature(self, body: bytes, header: str) -> bool:
         app_secret = settings.WHATSAPP_APP_SECRET
         if not app_secret:
-            # Fail closed: only local dev may run without a secret.
-            if settings.DJANGO_ENV == "dev":
+            # Fail closed. Unsigned POSTs need BOTH dev env AND an explicit
+            # opt-in, so a prod deploy that forgets DJANGO_ENV stays closed.
+            if settings.DJANGO_ENV == "dev" and settings.WHATSAPP_ALLOW_UNSIGNED:
                 return True
             logger.error("whatsapp.webhook.app_secret_missing")
             return False
@@ -125,8 +131,15 @@ class WhatsAppWebhookView(APIView):
                     if created:
                         new_messages.append(obj)
 
-        # 2) Then reply, once per newly saved message.
+        # 2) Then reply, once per newly saved message, within a time budget.
+        started = time.monotonic()
         for inbound in new_messages:
+            if time.monotonic() - started > _REPLY_BUDGET_SECONDS:
+                logger.warning(
+                    "whatsapp.reply.budget_exceeded",
+                    extra={"skipped_wa_message_id": inbound.wa_message_id},
+                )
+                break
             self._reply(inbound)
 
     def _reply(self, inbound: WhatsAppMessage) -> None:

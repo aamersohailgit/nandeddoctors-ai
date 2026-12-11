@@ -97,13 +97,18 @@ def _post_message(phone_id: str, token: str, payload: dict) -> str:
                 "Content-Type": "application/json",
             },
             content=json.dumps(payload),
-            timeout=8.0,
+            timeout=3.0,
         )
     except httpx.HTTPError as e:
-        raise WhatsAppError(f"network: {e}") from e
+        raise WhatsAppError(f"network: {type(e).__name__}") from e
 
     if res.status_code >= 400:
-        raise WhatsAppError(f"graph {res.status_code}: {res.text[:200]}")
+        # Never put the Graph body in the error: it can echo the recipient number.
+        try:
+            code = res.json().get("error", {}).get("code", "?")
+        except ValueError:
+            code = "?"
+        raise WhatsAppError(f"graph {res.status_code} error_code={code}")
 
     body = res.json()
     try:
