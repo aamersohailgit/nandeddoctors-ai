@@ -1,0 +1,32 @@
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.coverage
+htmlcov
+.mypy_cache
+.ruff_cache
+
+# Local dev DB
+db.sqlite3
+db.sqlite3-journal
+
+# Static collections — regenerated during build
+staticfiles
+media
+
+# Env files — never bake into images
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.vscode
+.idea
+
+# Claude control center — doesn't belong in container
+CLAUDE.md
